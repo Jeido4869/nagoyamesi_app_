@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="https://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+    <head>
+        <div th:replace="~{fragment :: meta}"></div>
+
+        <div th:replace="~{fragment :: styles}"></div>
+
+        <title>メニュー一覧</title>
+    </head>
+    <body>
+        <div class="nagoyameshi-wrapper">
+            <div th:replace="~{fragment :: header}"></div>
+			
+			<main>
+				<div class="container py-4 nagoyamesi-container">
+					<div class="row justify-content-center">
+						<div class="col-xl-7 col-lg-8 col-md-9 ">
+							<nav class="mb-4" style="--bs-breadcrumb-divider: '>';" aria-label="breadcrumb">
+								<ol class="breadcrumb mb-0">
+									<li class="breadcrumb-item"><a th:href="@{/restaurants/}">店舗一覧</a></li>
+									<li class="breadcrumb-item"><a th:href="@{/restaurants/__${restaurant.id}__}">店舗詳細</a></li>
+									<li class="breadcrumb-item active" aria-current="page">メニュー一覧</li>
+								</ol>
+							</nav>
+							
+							<h1 class="mb-3 text-center">メニュー一覧</h1>
+							
+							<div th:if="${successMessage}" class="alert-info">
+								<span th:text="${successMessage}"></span>
+							</div>
+							
+							<div th:if="${errorMessage}" class="alert-danger">
+								<span th:text="${errorMessage}"></span>
+							</div>
+							
+							<div class="justify-content-center mb-4">
+								<div class="d-flex mb-4 justify-content-between">
+									<h6 class="text-center col-3">メニュー名</h6>
+									<h6 class="text-center col-2">料金</h6>
+									<h6 class="text-center col-7">料理写真</h6>
+								</div>
+								<div th:each="menu : ${menuList}" class="d-flex mb-4 justify-content-between">
+									<div class="col-3 text-center">
+										<h5 class="pt-5" th:text="${menu.name}"></h5>
+									</div>
+									<div class="col-2 text-center">
+										<p class="pt-5" th:if="${menu.price}" th:text="${#numbers.formatInteger(menu.price, 1, 'COMMA') + '円'}"></p>
+										<span th:unless="${menu.price}">
+									</div>
+									
+									<div class="col-7 text-center" >
+										<img th:if="${menu.image}" th:src="${menu.image}" class=" nagoyameshi-menu-image" alt="メニュー画像">
+										<span th:unless="${menu.image}" ></span>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</main>
+			<div th:replace="~{fragment :: footer}"></div>
+        </div>
+		<div th:replace="~{fragment :: scripts}"></div>
+    </body>
+</html>

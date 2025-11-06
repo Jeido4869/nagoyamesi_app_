@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html xmlns:th="https://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+    <head>
+        <div th:replace="~{fragment :: meta}"></div>
+
+        <div th:replace="~{fragment :: styles}"></div>
+
+        <title>カテゴリ一覧</title>
+    </head>
+    <body>
+        <div class="nagoyameshi-wrapper">
+            <div th:replace="~{fragment :: header}"></div>
+			
+			<!-- ===================================================== -->
+			<!-- 削除確認モーダル：メニュー削除時の確認ダイアログ -->
+			<!-- ===================================================== -->
+			<div class="modal fade" id="deleteMenuModal" aria-labelledby="deleteMenuModalLabel">
+				<!-- 
+					class="modal fade" … Bootstrapのモーダルを定義するクラス
+						fade をつけるとフェードイン・フェードアウトのアニメーションがつく
+					id="deleteMenuModal" … JavaScriptでこのモーダルを特定するためのID
+						（ボタン側の data-bs-target="#deleteMenuModal" と対応）
+					aria-labelledby … どの要素（タイトル）で説明されているかを指定（アクセシビリティ対応）
+				-->
+
+				<!-- モーダル全体の枠（ダイアログ部分） -->
+				<div class="modal-dialog">
+					<!-- 
+						class="modal-dialog" … モーダルの外側の枠
+						（位置や大きさの調整を行う親コンテナ）
+					-->
+
+					<!-- モーダルの中身全体 -->
+					<div class="modal-content">
+						<!-- 
+							class="modal-content" … モーダルの本体
+							ヘッダー・ボディ・フッターに分かれている
+						-->
+
+						<!-- =================== -->
+						<!-- モーダルヘッダー部 -->
+						<!-- =================== -->
+						<div class="modal-header">
+							<!-- 削除確認メッセージが入るタイトル部分 -->
+							<h5 class="modal-title" id="deleteMenuModalLabel"></h5>
+							<!-- 
+								id="deleteMenuModalLabel" … JSから動的にメッセージを書き換える対象
+								  例：「『ハンバーグ定食』を削除してもよろしいですか？」など
+							-->
+
+							<!-- 閉じる（×）ボタン -->
+							<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="閉じる"></button> 
+							<!-- 
+								data-bs-dismiss="modal" … Bootstrap機能でモーダルを閉じる
+								aria-label="閉じる" … スクリーンリーダー用説明（日本語表記OK）
+							-->
+						</div>
+
+						<!-- =================== -->
+						<!-- モーダルフッター部 -->
+						<!-- =================== -->
+						<div class="modal-footer">
+							<!-- 削除フォーム -->
+							<form method="post" action="" name="deleteMenuForm">
+								<!-- 
+									method="post" … サーバー側に削除リクエストを送信
+									action="" … JavaScriptで動的にURLをセット
+									  例：/admin/restaurants/3/menus/5/delete
+									name="deleteMenuForm" … JSでフォーム要素を取得するための識別名
+								-->
+
+								<!-- CSRFトークン（セキュリティ用） -->
+								<input type="hidden" name="_csrf" th:value="${_csrf.token}"/>
+								<!-- 
+									Spring Security使用時は必須。
+									th:value="${_csrf.token}" … サーバー側で自動生成されたCSRFトークンを埋め込む
+									不正アクセス防止のために必要。
+								-->
+
+								<!-- 削除ボタン -->
+								<button type="submit" class="btn text-white shadow-sm nagoyameshi-btn-danger">
+									削除
+								</button>
+								<!-- 
+									class="btn" … Bootstrapのボタン基本スタイル
+									text-white … 白文字
+									shadow-sm … 軽い影で立体感
+									nagoyameshi-btn-danger … 独自の赤系ボタンスタイル（CSSで定義）
+									type="submit" … このボタンでフォームを送信
+								-->
+							</form>
+						</div>
+					</div>
+				</div>
+			</div>
+			
+			<main>
+				<div class="container py-4 nagoyamesi-container">
+					<div class="row justify-content-center">
+						<div class="col-xl-7 col-lg-8 col-md-9 ">
+							<nav class="mb-4" style="--bs-breadcrumb-divider: '>';" aria-label="breadcrumb">
+								<ol class="breadcrumb mb-0">
+									<li class="breadcrumb-item"><a th:href="@{/admin/restaurants/}">店舗一覧</a></li>
+									<li class="breadcrumb-item"><a th:href="@{/admin/restaurants/__${restaurant.id}__}">店舗詳細</a></li>
+									<li class="breadcrumb-item active" aria-current="page">メニュー一覧</li>
+								</ol>
+							</nav>
+							
+							<h1 class="mb-4 text-center">メニュー一覧</h1>
+							
+							<div th:if="${successMessage}" class="alert-info">
+								<span th:text="${successMessage}"></span>
+							</div>
+							
+							<div th:if="${errorMessage}" class="alert-danger">
+								<span th:text="${errorMessage}"></span>
+							</div>
+							
+							<!-- ============================================== -->
+							<!-- 検索フォーム + 新規作成ボタンの横並びエリア -->
+							<!-- ============================================== -->
+							<div class="d-flex justify-content-between align-items-end flex-wrap">
+								<!-- 
+									d-flex … 子要素を横並び（flexbox）にする
+									justify-content-between … 左右に要素を両端配置（間を広げる）
+									align-items-end … 高さの低い方に合わせて下揃え
+									flex-wrap … 画面が狭いときは自動で折り返し
+								-->
+
+								<!-- ===================== -->
+								<!-- メニュー検索フォーム -->
+								<!-- ===================== -->
+								<form method="get" 
+								      th:action="@{/admin/restaurants/__${restaurant.id}__/menus}" 
+								      class="nagoyameshi-admin-search-box mb-3">
+									<!-- 
+										method="get" … 検索はGETで送信（URLパラメータになる）
+										th:action … Thymeleaf構文でURLを動的に生成
+										  例）/admin/restaurants/3/menus のようにrestaurantIdを埋め込む
+										class="mb-3" … 下に少し余白をとる（Bootstrapのmargin-bottom）
+									-->
+
+									<div class="input-group">
+										<!-- input-group … テキストボックスとボタンを横並びにまとめる -->
+
+										<!-- 検索キーワード入力欄 -->
+										<input type="text" 
+										       class="form-control" 
+										       name="keyword" 
+										       th:value="${keyword}" 
+										       placeholder="メニュー名で検索">
+										<!-- 
+											class="form-control" … Bootstrap標準の入力欄スタイル
+											name="keyword" … コントローラで受け取るパラメータ名
+											th:value="${keyword}" … 検索後に前回入力したキーワードを残す
+											placeholder … 入力ヒント表示
+										-->
+
+										<!-- 検索ボタン -->
+										<button type="submit" 
+										        class="btn text-white shadow-sm nagoyameshi-btn">
+											検索
+										</button>
+										<!-- 
+											type="submit" … このボタンを押すとフォームを送信
+											class="btn" … Bootstrapボタン
+											text-white … 白文字
+											shadow-sm … ほんの少しの影をつけて立体感を出す
+											nagoyameshi-btn … 独自のカラーテーマ（CSSクラス）
+										-->
+									</div>
+								</form>
+
+								<!-- ======================== -->
+								<!-- 「新規作成」ページへのリンク -->
+								<!-- ======================== -->
+								<a th:href="@{/admin/restaurants/__${restaurant.id}__/menus/register}"
+								   class="btn btn-outline-primary shadow-sm mb-3">
+									新規作成
+								</a>
+								<!-- 
+									th:href … Thymeleaf構文でリンク先を生成
+									  例）/admin/restaurants/3/menus/register
+									class="btn btn-outline-primary" … 枠線付きの青ボタン
+									shadow-sm … 影をつけて立体的に
+									「新規作成」 … 新しいメニュー登録画面への遷移
+								-->
+							</div>
+
+							
+							<table class="table table-hover w-100">
+							    <thead>
+							        <tr>
+							            <th scope="col" class="w-25 ">ID</th>
+							            <th scope="col" class="w-25 ">メニュー名</th>
+							            <th scope="col" class="w-25 ">金額</th>
+							            <th scope="col" class="w-25 ">画像</th>
+							            <th scope="col" class="text-center"></th>
+							            <th scope="col" class="text-center"></th>
+							        </tr>
+							    </thead>
+								<tbody>
+									<tr th:each="menu : ${menuList}">
+										<td th:text="${menu.id}"></td>
+										<td th:text="${menu.name}"></td>
+										<td th:text="${menu.price != null ? #numbers.formatInteger(menu.price, 1,'COMMA') + '円' : '-'}"></td>
+										<td>
+											<img class="w-25 " th:if="${menu.image}" th:src="${menu.image}">
+											<span th:unless="${menu.image}" th:text="'-'"></span>
+										</td>
+										<td>
+											<a th:href="@{/admin/restaurants/__${restaurant.id}__/menus/__${menu.id}__/edit}">編集</a>
+										</td>
+										<td>
+											<a href="#" data-bs-toggle="modal" data-bs-target="#deleteMenuModal" th:data-menu-id="${menu.id}" th:data-menu-name="${menu.name}" th:data-restaurant-id="${menu.restaurant.id}">削除</a> 
+										</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+					</div>
+				</div>
+
+			</main>
+			<div th:replace="~{fragment :: footer}"></div>
+        </div>
+		<div th:replace="~{fragment :: scripts}"></div>
+		<script th:src="@{/js/menu-modal.js}"></script>
+    </body>
+</html>
